@@ -2,6 +2,7 @@
 use strict;
 use warnings;
 use autodie;
+use feature 'say';
 
 # ------------------------------------------------------------
 # make_release.pl — automate a CPAN release for FASTX-Reader
@@ -73,7 +74,7 @@ system("dzil test") && die "dzil test failed\n";
 # ---- Tag & push -------------------------------------------------------------
 say "\n--- Tagging $tag ---";
 system("git tag $tag") && die "git tag failed\n";
-system("git push origin main")       && die "git push failed\n";
+system("git push origin master")     && die "git push failed\n";
 system("git push origin $tag")       && die "git push tag failed\n";
 
 say "\nRelease $tag pushed. GitHub Actions will now build and upload to PAUSE.";
