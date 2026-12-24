@@ -1,0 +1,43 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    name: Build and publish to CPAN
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: '5.40'
+
+      - name: Install dependencies
+        run: |
+          cpanm --quiet --notest Dist::Zilla
+          dzil authordeps --missing | cpanm --quiet --notest
+          dzil listdeps --missing | cpanm --quiet --notest
+
+      - name: Build and test
+        run: |
+          dzil build
+          dzil test
+
+      - name: Install CPAN::Uploader
+        run: cpanm --quiet --notest CPAN::Uploader
+
+      - name: Upload to CPAN
+        env:
+          PAUSE_USERNAME: ${{ secrets.PAUSE_USERNAME }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: |
+          TARBALL=$(ls FASTX-Reader-*.tar.gz | sort -V | tail -1)
+          echo "Uploading $TARBALL"
+          cpan-upload -u "$PAUSE_USERNAME" -p "$PAUSE_PASSWORD" "$TARBALL"
