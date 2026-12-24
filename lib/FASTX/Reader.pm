@@ -3,11 +3,10 @@ use 5.012;
 use warnings;
 use Carp qw(confess);
 use Data::Dumper;
-use PerlIO::encoding;
 $Data::Dumper::Sortkeys = 1;
 use FASTX::Seq;
 use File::Basename;
-$FASTX::Reader::VERSION = '1.12.0';
+$FASTX::Reader::VERSION = '1.13.0';
 require Exporter;
 our @ISA = qw(Exporter);
 
@@ -85,7 +84,7 @@ sub new {
            $self->{fh} = $fh;
          } else {
            $self->{decompressor} = $GZIP_BIN;
-	         open  my $fh, '-|', "$GZIP_BIN -dc $self->{filename}" or confess "Error opening gzip file ", $self->{filename}, ": $!\n";
+	         open  my $fh, '-|', $GZIP_BIN, '-dc', $self->{filename} or confess "Error opening gzip file ", $self->{filename}, ": $!\n";
            $self->{fh} = $fh;
          }
       } elsif (-B $self->{filename}) {
@@ -401,11 +400,11 @@ sub getFileFormat {
       require IO::Uncompress::Gunzip;
       $fh = IO::Uncompress::Gunzip->new($filename, MultiStream => 1);
     } else {
-	    open  $fh, '-|', "$self->{GZIP_BIN} -dc $filename" or confess "Error opening gzip file ", $filename, ": $!\n";
+	    open  $fh, '-|', $self->{GZIP_BIN}, '-dc', $filename or confess "Error opening gzip file ", $filename, ": $!\n";
     }
   } else {
     # NOT COMPRESSED
-    open  $fh, '<:encoding(utf8)', "$filename" || confess "Unable to read $filename\n$!\n";
+    open  $fh, '<:encoding(utf8)', $filename or confess "Unable to read $filename\n$!\n";
   }
   my $first = readline($fh);
   if (substr($first, 0,1) eq '>') {
@@ -603,18 +602,12 @@ This subroutine returns 'fasta', 'fastq' or <undef> for a given filepath (this i
 
 =head1 ACKNOWLEDGEMENTS
 
-=over 4
+This module is a has been inspired by the I<readfq()> subroutine originally written by B<Heng Li>.
+Initially I updated the subroutine to retain comments, and then it gradually became a module.
 
-=item B<Heng Li's readfq()>
+B<Fabrizio Levorin> has contributed to the prototyping of this module, many thanks to him.
 
-This module is a has been inspired by the I<readfq()> subroutine originally written by Heng Li, that I updated
-to retain I<sequence comments>. See: L<readfq repository|https://github.com/telatin/readfq>
 
-=item B<Fabrizio Levorin>
-
-has contributed to the prototyping of this module
-
-=back
 
 =head1 SEE ALSO
 
@@ -622,20 +615,19 @@ has contributed to the prototyping of this module
 
 =item L<BioX::Seq::Stream>
 
-The module I would have used if it was available when I started working on this. The .gz reader implementation comes from this module.
+The module I would have used if it was available when I started working on this. 
+The .gz reader implementation comes from this module. I think it's useful and well written too.
 
 =back
 
-=head1 AUTHOR
+=head1 CITING
 
-Andrea Telatin <andrea@telatin.com>
+If you use this module in your research, please cite:
 
-=head1 COPYRIGHT AND LICENSE
+=over 4
 
-This software is Copyright (c) 2019 by Andrea Telatin.
+=item Telatin A, Fariselli P, Birolo G. I<SeqFu: A Suite of Utilities for the Robust and Reproducible Manipulation of Sequence Files>. Bioengineering 2021, 8, 59. L<https://doi.org/10.3390/bioengineering8050059>
 
-This is free software, licensed under:
-
-  The MIT (X11) License
+=back
 
 =cut
