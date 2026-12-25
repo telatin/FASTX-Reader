@@ -24,10 +24,14 @@ jobs:
           dzil authordeps --missing | cpanm --quiet --notest
           dzil listdeps --missing | cpanm --quiet --notest
 
-      - name: Build and test
-        run: |
-          dzil build
-          dzil test
+      - name: Build
+        run: dzil build
+
+      - name: Save tarball name
+        run: echo "TARBALL=$(ls FASTX-Reader-*.tar.gz)" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: dzil test
 
       - name: Install CPAN::Uploader
         run: cpanm --quiet --notest CPAN::Uploader
@@ -37,6 +41,5 @@ jobs:
           PAUSE_USERNAME: ${{ secrets.PAUSE_USERNAME }}
           PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
         run: |
-          TARBALL=$(ls FASTX-Reader-*.tar.gz | sort -V | tail -1)
-          echo "Uploading $TARBALL"
-          cpan-upload -u "$PAUSE_USERNAME" -p "$PAUSE_PASSWORD" "$TARBALL"
+          echo "Uploading ${{ env.TARBALL }}"
+          cpan-upload -u "$PAUSE_USERNAME" -p "$PAUSE_PASSWORD" "${{ env.TARBALL }}"
