@@ -168,7 +168,7 @@ sub rev {
     # Update comment
     my ($self) = @_;
     $self->{seq} = reverse($self->{seq});
-    $self->{qual} = reverse($self->{qual}) if (defined reverse($self->{qual}));
+    $self->{qual} = reverse($self->{qual}) if defined $self->{qual};
     return $self;
 }
 
@@ -351,10 +351,16 @@ sub translate {
      "FFLLSSSSYYEECCWWLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"
     );
     
+    confess "ERROR FASTX::Seq: Genetic code number must be a positive integer"
+        unless ($code_number =~ /^\d+$/ && $code_number >= 1);
+    confess "ERROR FASTX::Seq: Genetic code $code_number is out of range (1-" . scalar(@code_map) . ")"
+        if ($code_number > scalar(@code_map));
     my $code = $code_map[$code_number - 1];
+    confess "ERROR FASTX::Seq: Genetic code $code_number is not defined (retired or unassigned)"
+        unless length($code);
     # Check sequence is nucleotidic or RNA
     confess "ERROR FASTX::Seq: Sequence must be nucleotidic" if ($self->{seq} !~ /^[ACGTU]+$/i);
-    my @nucleotides = split //, $self->seq;
+    my @nucleotides = split //, uc($self->seq);
     my @translated_sequence;
     
     for (my $i = 0; $i < scalar(@nucleotides) - 2; $i += 3) {
@@ -401,7 +407,7 @@ sub as_string {
 sub asfasta {
     # Update comment
     my ($self, $len) = @_;
-    
+    $len //= $self->{line_len};
     my $name  = $self->{name} // "sequence";
     my $comment = (defined $self->{comment} and length($self->{comment}) > 0) ? " " . $self->{comment} : "";
     return ">" . $name . $comment . "\n" . _split_string($self->{seq}, $len) . "\n";
@@ -495,7 +501,7 @@ FASTX::Seq - A class for representing a sequence for FASTX::Reader
 
 =head1 VERSION
 
-version 1.11.0
+version 1.14.0
 
 =head1 SYNOPSIS
 
@@ -655,8 +661,11 @@ The change is not in place, will return a new object.
 
 =head2 translate([genetic_code])
 
-Return the sequence as translated protein sequence.
-Optional artument is the NCBI Genetic code:
+Return the sequence as a new C<FASTX::Seq> object containing the translated protein.
+The optional argument is the NCBI genetic code number (default: 11, Bacterial/Archaeal/Plant Plastid).
+Codes 7, 8, 17-20 are unassigned and will raise an error.
+Out-of-range values also raise an error (no silent wraparound).
+Lowercase nucleotide input is accepted and uppercased before translation.
 
     my $seq = FASTX::Seq->new(
         -seq => 'ATGATG',
@@ -725,10 +734,11 @@ will be treated as FASTA or FASTQ specific according to the record format.
 
 Alias to string()
 
-=head2 asfasta([length]])
+=head2 asfasta([length])
 
-Return the sequence as a FASTA string. If the I<length> is provided, the
-sequence will be split into lines of that length.
+Return the sequence as a FASTA string.
+If I<length> is provided it overrides the record's stored C<line_len> for this call.
+If neither is provided (or C<line_len> is 0), the sequence is emitted on a single line.
 
     my $fasta = $seq->asfasta();
 
