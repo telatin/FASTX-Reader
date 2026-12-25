@@ -6,7 +6,7 @@ use Data::Dumper;
 $Data::Dumper::Sortkeys = 1;
 use FASTX::Seq;
 use File::Basename;
-$FASTX::Reader::VERSION = '1.13.0';
+$FASTX::Reader::VERSION = '1.14.0';
 require Exporter;
 our @ISA = qw(Exporter);
 
@@ -92,7 +92,7 @@ sub new {
           # BINARY FILE NOT SUPPORTED?
           #close $fh;
           $self->{fh}      = undef;
-          $self->{status}  = 1;
+          $self->{status}  = 0;
           $self->{message} = 'Binary file not supported';
       } else {
 
@@ -184,7 +184,7 @@ sub getRead {
   $sequence_data->{seq} = $seq;
   $self->{counter}++;
   # Return FASTA
-   if ($c ne '+') {
+  if (!defined($c) || $c ne '+') {
     $self->{return_fasta1}++;
     return $sequence_data;
   }
@@ -196,6 +196,11 @@ sub getRead {
       chomp($self->{line});
       $qual .= $self->{line};
       if (length($qual) >= length($seq)) {
+          # Trim quality to sequence length if it overshot (issue 2)
+          if (length($qual) > length($seq)) {
+              $qual = substr($qual, 0, length($seq));
+              $self->{message} = "Quality longer than sequence for read '$name': trimmed to sequence length";
+          }
           $self->{aux}->[0] = undef;
           $sequence_data->{name} = $name;
           $sequence_data->{seq} = $seq;
@@ -206,17 +211,15 @@ sub getRead {
           return $sequence_data;
       }
   }
-  # PROCH
-  close $self->{fh};
-
+  # Quality exhausted before reaching sequence length: truncated FASTQ (issue 1)
+  # Only close a real file, never STDIN (issue 6)
+  if (defined $self->{filename} and $self->{filename} ne '{{STDIN}}') {
+      close $self->{fh};
+  }
   $self->{aux}->[1] = 1;
-  $sequence_data->{name}    = $name;
-  $sequence_data->{seq}     = $seq;
-  $sequence_data->{comment} = $comm;
-  $self->{counter}++;
-  # return FASTA
-  $self->{return_fasta2}++;
-  return $sequence_data;
+  $self->{status}   = 0;
+  $self->{message}  = "FASTQ truncated: quality string shorter than sequence for read '$name'";
+  return;
 
 }
 
@@ -483,7 +486,7 @@ FASTX::Reader - A simple module to parse FASTA and FASTQ files, supporting compr
 
 =head1 VERSION
 
-version 1.11.0
+version 1.14.0
 
 =head1 SYNOPSIS
 
@@ -536,6 +539,13 @@ Return the records in a single array (FASTX::Seq)
 =head2 getRead()
 
 Will return the next sequence in the FASTA / FASTQ file using Heng Li's implementation of the readfq() algorithm.
+Returns C<undef> at end-of-file, or on a truncated FASTQ record (quality shorter than sequence).
+When a truncation is detected, C<< $reader->{status} >> is set to C<0> and C<< $reader->{message} >> contains
+a description of the error.  STDIN is never closed, even on truncation.
+
+If a quality string is longer than the sequence, it is silently trimmed to sequence length and
+a diagnostic is left in C<< $reader->{message} >>.
+
 The returned object has these attributes:
 
 =over 4
@@ -554,7 +564,7 @@ actual sequence
 
 =item I<qual>
 
-quality if the file is FASTQ
+quality string (FASTQ only); always the same length as I<seq>
 
 =back
 
