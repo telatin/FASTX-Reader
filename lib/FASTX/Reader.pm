@@ -263,9 +263,9 @@ sub getFastqRead {
     chomp($qual);
     # Also control sequence integrity
     if ($seq=~/^[ACGTNacgtn]+$/ and length($seq) == length($qual) ) {
-      my ($name, $comments) = split /\s+/, substr($header, 1);
+      my ($name, $comment) = $header =~ /^@(\S+)(?:\s+)(.+)/ ? ($1, $2) : $header =~ /^@(\S+)/ ? ($1, '') : ('?', '');
       $seq_object->{name} = $name;
-      $seq_object->{comments} = $comments;
+      $seq_object->{comment} = $comment;
       $seq_object->{seq} = $seq;
       $seq_object->{qual} = $qual;
       $self->{counter}++;
@@ -321,7 +321,7 @@ sub getIlluminaRead {
     chomp($qual);
     # Also control sequence integrity
     if ($seq=~/^[ACGTNacgtn]+$/ and length($seq) == length($qual) ) {
-      my ($name, $comments) = split /\s+/, substr($header, 1);
+      my ($name, $comment) = $header =~ /^@(\S+)(?:\s+)(.+)/ ? ($1, $2) : $header =~ /^@(\S+)/ ? ($1, '') : ('?', '');
       #@<instrument>:<run number>:<flowcell ID>:<lane>:<tile>:<x-pos>:<y-pos>:<UMI> <read>:<is filtered>:<control number>:<index>
       my ($instrument, $run, $flowcell, $lane, $tile, $x, $y, $umi) = split /:/, $name;
       my ($read, $filtered, $ctrl, $index1, $index2);
@@ -332,7 +332,7 @@ sub getIlluminaRead {
       }
 
       $seq_object->{name} = $name;
-      $seq_object->{comments} = $comments;
+      $seq_object->{comment} = $comment;
       $seq_object->{seq} = $seq;
       $seq_object->{qual} = $qual;
 
@@ -348,8 +348,9 @@ sub getIlluminaRead {
       $seq_object->{run} = $run;
       $seq_object->{flowcell} = $flowcell;
 
-      if (defined $comments) {
-          ($read, $filtered, $ctrl, $index1, $index2) = split /[:+]/, $comments;
+      if (defined $comment and length($comment)) {
+          my ($barcode) = split /\s+/, $comment;
+          ($read, $filtered, $ctrl, $index1, $index2) = split /[:+]/, $barcode;
           if ( defined $ctrl ) {
             $seq_object->{read} = $read;
             $filtered eq 'N' ? $seq_object->{filtered} = 0 : $seq_object->{filtered} = 1;
@@ -438,7 +439,7 @@ sub _load_seqs {
         my $r = FASTX::Seq->new(
           -name => $name,
           -seq => $seq,
-          -comment => $s->{comments},
+          -comment => $s->{comment},
           -qual => $s->{qual},
         );
         push(@{$seqs}, $r);
