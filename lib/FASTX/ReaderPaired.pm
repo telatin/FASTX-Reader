@@ -195,14 +195,6 @@ __END__
 
 =encoding UTF-8
 
-=head1 NAME
-
-FASTX::ReaderPaired - Warning, Experimental Paired-End FASTQ files reader, based on FASTX::Reader.
-
-=head1 VERSION
-
-version 1.14.0
-
 =head1 SYNOPSIS
 
   use FASTX::ReaderPaired;

@@ -2,11 +2,8 @@ package FASTX::Reader;
 use 5.012;
 use warnings;
 use Carp qw(confess);
-use Data::Dumper;
-$Data::Dumper::Sortkeys = 1;
 use FASTX::Seq;
-use File::Basename;
-$FASTX::Reader::VERSION = '1.14.0';
+$FASTX::Reader::VERSION = '1.15.0';
 require Exporter;
 our @ISA = qw(Exporter);
 
@@ -390,7 +387,8 @@ sub getIlluminaRead {
 }
 
 sub getFileFormat {
-  my $self   = shift;
+  # Can be called as a class method or instance method
+  my $self     = shift;
   my ($filename) = shift;
   return 0 if (not defined $filename);
 
@@ -399,12 +397,13 @@ sub getFileFormat {
   close $fh;
 
   if (substr($magic_byte,0,3) eq GZIP_SIGNATURE) {
-    # GZIPPED FILE
-    if (! defined $self->{GZIP_BIN}) {
+    # GZIPPED FILE — use package-level $GZIP_BIN (safe when called as class method)
+    our $GZIP_BIN //= _which('pigz', 'gzip');
+    if (! defined $GZIP_BIN) {
       require IO::Uncompress::Gunzip;
       $fh = IO::Uncompress::Gunzip->new($filename, MultiStream => 1);
     } else {
-	    open  $fh, '-|', $self->{GZIP_BIN}, '-dc', $filename or confess "Error opening gzip file ", $filename, ": $!\n";
+      open $fh, '-|', $GZIP_BIN, '-dc', $filename or confess "Error opening gzip file ", $filename, ": $!\n";
     }
   } else {
     # NOT COMPRESSED
@@ -479,14 +478,6 @@ __END__
 =pod
 
 =encoding UTF-8
-
-=head1 NAME
-
-FASTX::Reader - A simple module to parse FASTA and FASTQ files, supporting compressed files and paired-ends.
-
-=head1 VERSION
-
-version 1.14.0
 
 =head1 SYNOPSIS
 
@@ -609,7 +600,8 @@ It will alter the C<status> attribute of the reader object if the FASTQ format l
 
 =head2 getFileFormat(filename)
 
-This subroutine returns 'fasta', 'fastq' or <undef> for a given filepath (this is not a method of the instantiated object)
+Returns 'fasta', 'fastq', or C<undef> for a given filepath.
+Can be called as a class method (C<< FASTX::Reader->getFileFormat($file) >>) or as an instance method.
 
 =head1 ACKNOWLEDGEMENTS
 

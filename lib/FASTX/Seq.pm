@@ -96,7 +96,12 @@ sub copy {
 sub seq : lvalue {
     # Update sequence
     my ($self, $new_val) = @_;
-    $self->{seq} = $new_val if (defined $new_val);
+    if (defined $new_val) {
+        if (defined $self->{qual} && length($self->{qual}) != length($new_val)) {
+            confess "Sequence/quality length mismatch after seq update";
+        }
+        $self->{seq} = $new_val;
+    }
     return $self->{seq};
 }
 
@@ -114,7 +119,12 @@ sub name : lvalue {
 sub qual : lvalue {
     # Update quality
     my ($self, $new_val) = @_;
-    $self->{qual} = $new_val if (defined $new_val);
+    if (defined $new_val) {
+        if (length($new_val) != length($self->{seq})) {
+            confess "Sequence/quality length mismatch after qual update";
+        }
+        $self->{qual} = $new_val;
+    }
     return $self->{qual};
 }
 
@@ -461,14 +471,13 @@ sub as_fastq {
 sub is_fasta {
     # Return true if record has no quality
     my ($self) = @_;
-    return ((defined $self->{qual}) > 0 and length($self->{qual}) == length($self->{seq})) ? 0 : 1;
+    return (defined $self->{qual} && length($self->{qual}) == length($self->{seq})) ? 0 : 1;
 }
 
 
 sub is_fastq {
-    # Update comment
     my ($self) = @_;
-    return ((defined $self->{qual}) > 0 and length($self->{qual}) == length($self->{seq})) ? 1 : 0;
+    return (defined $self->{qual} && length($self->{qual}) == length($self->{seq})) ? 1 : 0;
 }
 
 
@@ -494,14 +503,6 @@ __END__
 =pod
 
 =encoding UTF-8
-
-=head1 NAME
-
-FASTX::Seq - A class for representing a sequence for FASTX::Reader
-
-=head1 VERSION
-
-version 1.14.0
 
 =head1 SYNOPSIS
 
