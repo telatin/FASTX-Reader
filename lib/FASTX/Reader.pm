@@ -3,7 +3,7 @@ use 5.012;
 use warnings;
 use Carp qw(confess);
 use FASTX::Seq;
-$FASTX::Reader::VERSION = '1.15.0';
+$FASTX::Reader::VERSION = '1.16.0';
 require Exporter;
 our @ISA = qw(Exporter);
 
