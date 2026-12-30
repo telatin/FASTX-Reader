@@ -22,7 +22,7 @@ my $counter = 0;
 my $opt_invalid = 'n/a';
 my $opt_separator ="\t";
 my $opt_sortby = 'order';
-my ($opt_abs, $opt_basename, $opt_thousand, $opt_fastx, $opt_csv, $opt_json, $opt_rev, $opt_screen, $opt_tsv, $opt_help, $opt_pretty_json, $opt_verbose);
+my ($opt_abs, $opt_basename, $opt_thousand, $opt_fastx, $opt_csv, $opt_json, $opt_rev, $opt_screen, $opt_tsv, $opt_help, $opt_pretty_json, $opt_verbose, $opt_version);
 my $sort_direction = 'asc';
 GetOptions(
   'a|abspath'    => \$opt_abs,
@@ -38,6 +38,7 @@ GetOptions(
   't|tsv'        => \$opt_tsv,
   'v|verbose'    => \$opt_verbose,
   'x|screen'     => \$opt_screen,
+  'version'      => \$opt_version,
 ) or die "Error in command-line options. Use --help for usage.\n";
 
 init();
@@ -146,6 +147,11 @@ if ($opt_json) {
 }
 
 sub init {
+
+  if ($opt_version) {
+    say "fqc $FASTX::Reader::VERSION";
+    exit 0;
+  }
 
   pod2usage({-exitval => 0, -verbose => 2}) if $opt_help;
 
@@ -316,6 +322,10 @@ Increase verbosity
 =item I<-h, --help>
 
 Display this help page
+
+=item I<--version>
+
+Display the version of FASTX::Reader
 
 =back
 

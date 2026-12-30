@@ -1,6 +1,13 @@
 This is the changelog for FASTX::Reader. Version prior to v 0.1 are preliminary (alpha) release, not to be used in production.
 Some APIs *can change* with the release of the first stable release (v 1.0).
 
+1.17.1 2026-12-31
+  * Added --version to the demo tools
+
+1.17.0 2026-12-30
+  * Fix issue (https://github.com/telatin/FASTX-Reader/issues/3):
+    Gzipped CRLF files retain trailing \r (breaking getFastqRead/getRead), and getIlluminaRead() returns a record when status is set to 0
+
 1.16.0 2026-12-29
   ReaderPaired fixes:
   * Fix _rc(): add N/n to the IUPAC complement table; previously any N in a
