@@ -9,6 +9,7 @@ use Getopt::Long;
 use FindBin qw($Bin);
 use lib "$Bin/../lib";
 use File::Basename;
+use File::Spec;
 use FASTX::Reader;
 use Data::Dumper;
 use JSON::PP;
@@ -64,10 +65,10 @@ foreach my $input_file (@ARGV) {
 
   if (! -e "$input_file") {
     
-    $output{$abs_path}{count} = $opt_invalid;
+    $output{$abs_path}{count}       = $opt_invalid;
     $output{$abs_path}{print_count} = $opt_invalid;
-    $output{$abs_path}{parser} = "NONE";
-    $output{$abs_path}{compressed} = "$opt_invalid";
+    $output{$abs_path}{parser}      = "NONE";
+    $output{$abs_path}{compressed}  = $opt_invalid;
     print STDERR "NOT FOUND\r" if ($opt_verbose);
     print STDERR color('red'), "[WARNING] ", color('reset'), "File <$input_file> not found. Skipping.\n";
     next;
@@ -276,7 +277,7 @@ Same as JSON but in "pretty" format.
 
 =item I<-x, --screen>
 
-This feature requires L<Term::ASCIITable>.
+This feature requires L<Text::ASCIITable>.
 Print an ASCII-art table like:
 
   .---------------------------------------------------.

@@ -95,12 +95,12 @@ foreach my $input_file (@ARGV) {
 		} elsif ($opt_name eq 'file') {
 			$name = basename($input_file) . $opt_separator . $local_counter;
 		} elsif ($opt_name eq 'num') {
-			$name = $opt_prefix . $sep . $global_counter;
+			$name = $opt_prefix . $sep . ($global_printed + 1);
 		}
 	
 
 		# Comment
-		$name  .= " " .$s->{comment} unless ($opt_strip_comment);
+		$name  .= " " . $s->{comment} if (!$opt_strip_comment && defined $s->{comment} && $s->{comment} ne '');
 		# Add length
 		$name  .= " length=" . $len if ($opt_addlength);
 		my $sequence = $s->{seq};
@@ -197,7 +197,7 @@ Can process multiple files and rename the produced sequences.
 
 =head1 SYNOPSIS
 
-  fqc [options] [FILE1 FILE2 FILE3...]
+  fqlen [options] [FILE1 FILE2 FILE3...]
 
 =head1 PARAMETERS
 
